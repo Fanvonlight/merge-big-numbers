@@ -1,0 +1,389 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#06111c">
+  <meta name="description" content="合成大数字：发射数字，让相同的数字相撞合成，从 1 一路合到 2^63。每日 0 点刷新一枚巨大体力球，点击领取 1024 体力。">
+  <title>合成大数字 · Merge to 2⁶³</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3CradialGradient id='g' cx='35%25' cy='28%25' r='75%25'%3E%3Cstop offset='0' stop-color='%23c4fff2'/%3E%3Cstop offset='.5' stop-color='%2355e6d0'/%3E%3Cstop offset='1' stop-color='%2308788d'/%3E%3C/radialGradient%3E%3C/defs%3E%3Ccircle cx='32' cy='32' r='27' fill='url(%23g)'/%3E%3Ccircle cx='32' cy='32' r='27' fill='none' stroke='%23eafffb' stroke-opacity='.6' stroke-width='2'/%3E%3Ctext x='32' y='41' text-anchor='middle' font-family='Arial' font-size='25' font-weight='700' fill='%23032a32'%3E2%3C/text%3E%3C/svg%3E">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div class="site-bg" aria-hidden="true">
+    <div class="bg-aurora bg-aurora--one"></div>
+    <div class="bg-aurora bg-aurora--two"></div>
+    <div class="bg-grid"></div>
+    <div class="bg-noise"></div>
+  </div>
+
+  <div class="app">
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">
+          <span class="brand-ring"></span>
+          <span class="brand-orb brand-orb--one">1</span>
+          <span class="brand-orb brand-orb--two">2</span>
+          <span class="brand-orb brand-orb--four">4</span>
+        </div>
+        <div class="brand-copy">
+          <h1>合成大数字</h1>
+          <p>MERGE TO <b>2<sup>63</sup></b></p>
+        </div>
+      </div>
+
+      <div class="topbar-status" aria-hidden="true">
+        <span class="status-light"></span>
+        <span>数字反应炉</span>
+        <i></i>
+        <span>在线</span>
+      </div>
+
+      <div class="topbar-actions">
+        <div class="stamina-pill" id="staminaPill">
+          <span class="stamina-icon" aria-hidden="true">
+            <svg viewBox="0 0 20 20"><path d="M11.2 1.8 3.4 11h5.2l-.8 7.2L16.6 8h-5.4l0-6.2Z"/></svg>
+          </span>
+          <span class="stamina-copy"><span>体力</span><strong id="staminaValue">64</strong></span>
+          <span class="stamina-tail" id="staminaTail">每日 +1024</span>
+        </div>
+        <button class="icon-btn sound-btn is-on" id="soundBtn" type="button" aria-label="关闭音效" title="音效开关">
+          <svg class="icon-on" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M4 9v6h3.6l4.7 3.8V5.2L7.6 9H4Z" fill="currentColor"/>
+            <path d="M15.3 8.2a5 5 0 0 1 0 7.6M18 5.6a8.5 8.5 0 0 1 0 12.8" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+          </svg>
+          <svg class="icon-off" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M4 9v6h3.6l4.7 3.8V5.2L7.6 9H4Z" fill="currentColor"/>
+            <path d="m16 9.4 5 5.2M21 9.4l-5 5.2" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+          </svg>
+        </button>
+        <button class="icon-btn help-btn" id="helpBtn" type="button" aria-label="查看玩法说明" title="玩法说明">?</button>
+      </div>
+    </header>
+
+    <main class="layout">
+      <section class="play-column" aria-label="游戏区域">
+        <div class="game-card">
+          <div class="game-top">
+            <div class="launcher-info">
+              <span class="section-kicker">CLICK LAUNCHER <i>·</i> 点击式数字发射器</span>
+              <div class="launcher-main">
+                <div class="launcher-orb" id="launcherOrb" aria-hidden="true">1</div>
+                <div class="launcher-copy">
+                  <h2>点击场地，发射当前数字</h2>
+                  <p><span class="cost-dot"></span>每次发射消耗 1 体力 <span class="dot-sep">·</span> <span id="launcherLevel">Lv.0</span></p>
+                </div>
+              </div>
+            </div>
+            <div class="stat-strip" aria-label="对局数据">
+              <div class="stat">
+                <span>得分</span>
+                <strong id="scoreValue">0</strong>
+              </div>
+              <div class="stat stat--combo">
+                <span>连锁</span>
+                <strong id="comboValue">×1</strong>
+              </div>
+              <div class="stat stat--record">
+                <span>最高数字</span>
+                <strong id="bestValue">—</strong>
+              </div>
+            </div>
+          </div>
+
+          <div class="arena-shell" id="arenaShell">
+            <canvas id="gameCanvas" aria-label="数字反应炉游戏场地：移动鼠标瞄准，点击投放数字；相同数字相撞会合成"></canvas>
+
+            <div class="arena-ui" aria-hidden="true">
+              <div class="target-float">
+                <span>FINAL TARGET</span>
+                <strong>2<sup>63</sup></strong>
+              </div>
+              <div class="combo-float" id="comboFloat">
+                <span>CHAIN</span>
+                <strong>×<b id="comboFloatValue">2</b></strong>
+              </div>
+              <div class="heat-float" id="heatFloat">
+                <div class="heat-copy"><span>炉压</span><b id="heatPercent">0%</b></div>
+                <div class="heat-track"><i id="heatFill"></i></div>
+              </div>
+              <div class="game-flash" id="gameFlash" role="status" aria-live="polite"><span id="gameFlashKicker">NEW</span><strong id="gameFlashValue">2<sup>4</sup></strong></div>
+            </div>
+
+            <div class="empty-guide" id="emptyGuide">
+              <div class="guide-glyph">
+                <span class="guide-orb">1</span>
+                <span class="guide-orb guide-orb--sm">1</span>
+                <span class="guide-equals">=</span>
+                <span class="guide-orb guide-orb--result">2</span>
+              </div>
+              <strong>点击场地，投下第一枚数字</strong>
+              <p>让相同数字相撞，合成为它的双倍</p>
+            </div>
+
+            <div class="stamina-gate" id="staminaGate">
+              <div class="gate-orb"><span>+1024</span></div>
+              <div>
+                <strong>体力耗尽了</strong>
+                <p id="staminaGateText">等待 0:00 的巨大体力球刷新</p>
+              </div>
+            </div>
+          </div>
+
+          <div class="game-bottom">
+            <div class="controls-hint">
+              <span><kbd>移动</kbd> 瞄准</span>
+              <span class="hint-sep"></span>
+              <span><kbd>点击</kbd> 发射</span>
+              <span class="hint-sep"></span>
+              <span><kbd>P</kbd> 弹出</span>
+            </div>
+            <div class="reactor-state" id="reactorState">
+              <span class="reactor-led"></span>
+              <span id="reactorStateText">反应炉稳定</span>
+            </div>
+          </div>
+
+          <div class="mobile-dock">
+            <button class="mobile-action mobile-action--daily" id="mobileOrbBtn" type="button">
+              <span class="mobile-action-icon">+1024</span>
+              <span class="mobile-action-copy">
+                <strong id="mobileOrbTitle">领取体力球</strong>
+                <small id="mobileOrbSub">每日 0 点刷新</small>
+              </span>
+            </button>
+            <button class="mobile-action mobile-action--pop" id="mobilePopBtn" type="button" disabled>
+              <span class="mobile-action-copy">
+                <strong>弹出数字</strong>
+                <small id="mobilePopSub">充能 0%</small>
+              </span>
+              <span class="mobile-pop-number" id="mobilePopValue">4</span>
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <aside class="sidebar" aria-label="资源与发射器">
+        <section class="panel daily-panel is-ready" id="dailyPanel">
+          <div class="panel-head">
+            <div>
+              <span class="section-kicker">DAILY STAMINA</span>
+              <h2>巨大体力球</h2>
+            </div>
+            <span class="refresh-badge"><i></i>0:00 刷新</span>
+          </div>
+
+          <div class="mega-orb-stage">
+            <span class="orb-halo"></span>
+            <span class="orb-orbit orb-orbit--a"><i></i></span>
+            <span class="orb-orbit orb-orbit--b"><i></i></span>
+            <button class="mega-orb" id="megaOrb" type="button" aria-label="点击领取今日 1024 体力">
+              <span class="mega-orb-liquid"></span>
+              <span class="mega-orb-wave"></span>
+              <span class="mega-orb-glint"></span>
+              <span class="mega-orb-inner"></span>
+              <span class="mega-orb-copy">
+                <strong>+1024</strong>
+                <em>体力</em>
+              </span>
+              <span class="mega-orb-cta" id="megaOrbCta">点击领取</span>
+            </button>
+            <span class="orb-spark orb-spark--one"></span>
+            <span class="orb-spark orb-spark--two"></span>
+            <span class="orb-spark orb-spark--three"></span>
+          </div>
+
+          <p class="daily-note" id="dailyNote">今天的巨大体力球正在发光，点它一下。</p>
+
+          <div class="daily-footer">
+            <div class="daily-status">
+              <span class="daily-status-dot"></span>
+              <span id="dailyStatus">今日可领取</span>
+            </div>
+            <div class="countdown-row">
+              <span>距刷新</span>
+              <strong id="countdown">00:00:00</strong>
+            </div>
+          </div>
+        </section>
+
+        <section class="panel popup-panel" id="popupPanel">
+          <div class="panel-head">
+            <div>
+              <span class="section-kicker">POP-UP LAUNCHER</span>
+              <h2>弹出型数字发射器</h2>
+            </div>
+            <span class="pop-level" id="popLevelChip">2<sup>2</sup></span>
+          </div>
+
+          <div class="popup-main">
+            <div class="charge-dial" id="chargeDial">
+              <svg class="dial-svg" viewBox="0 0 132 132" aria-hidden="true">
+                <defs>
+                  <linearGradient id="dialGradient" x1="0" y1="0" x2="1" y2="1">
+                    <stop offset="0" stop-color="#67ffe7"/>
+                    <stop offset=".55" stop-color="#8ef7b0"/>
+                    <stop offset="1" stop-color="#ffd166"/>
+                  </linearGradient>
+                </defs>
+                <circle class="dial-track" cx="66" cy="66" r="56"></circle>
+                <circle class="dial-progress" id="dialProgress" cx="66" cy="66" r="56"></circle>
+                <circle class="dial-inner-ring" cx="66" cy="66" r="42"></circle>
+                <g class="dial-ticks" id="dialTicks"></g>
+              </svg>
+              <div class="dial-center">
+                <span>弹出数字</span>
+                <strong id="popOrbValue">4</strong>
+                <em id="popPercent">0%</em>
+              </div>
+            </div>
+            <div class="popup-copy">
+              <span class="mini-label">下一次弹出</span>
+              <strong id="popValueLabel">2<sup>2</sup> <i>=</i> 4</strong>
+              <p>每完成一次合成，充能都会上涨。</p>
+              <div class="charge-readout">
+                <span>充能</span>
+                <b id="chargeText">0 / 100</b>
+              </div>
+              <div class="charge-bar"><i id="chargeFill"></i><span class="charge-gloss"></span></div>
+            </div>
+          </div>
+
+          <button class="pop-button" id="popBtn" type="button" disabled>
+            <span class="pop-button-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24"><path d="M5 19V9.7L12 4l7 5.7V19" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><path d="M9 19v-5.2h6V19M8 9.4h.01M16 9.4h.01" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+            </span>
+            <span id="popButtonLabel">蓄能中</span>
+          </button>
+        </section>
+
+        <section class="panel journey-panel">
+          <div class="panel-head">
+            <div>
+              <span class="section-kicker">THE LONG ROAD</span>
+              <h2>数字长征</h2>
+            </div>
+            <span class="record-chip" id="recordChip">等待启程</span>
+          </div>
+
+          <div class="journey-best">
+            <div>
+              <span>当前最高数字</span>
+              <strong id="bigBest">—</strong>
+            </div>
+            <p id="bigBestExact">从 1 开始，一步步走向 2<sup>63</sup></p>
+          </div>
+
+          <div class="journey-track" id="journeyTrack" role="progressbar" aria-label="数字合成进度" aria-valuemin="0" aria-valuemax="63" aria-valuenow="0">
+            <div class="journey-ticks" id="journeyTicks" aria-hidden="true"></div>
+            <div class="journey-fill" id="journeyFill"></div>
+            <div class="journey-head" id="journeyHead"><i></i></div>
+          </div>
+          <div class="journey-scale" aria-hidden="true"><span>1</span><span>2<sup>10</sup></span><span>2<sup>20</sup></span><span>2<sup>30</sup></span><span>2<sup>40</sup></span><span>2<sup>50</sup></span><span>2<sup>63</sup></span></div>
+
+          <div class="journey-footer">
+            <span>下一站 <b id="nextMilestone">2<sup>4</sup></b></span>
+            <span>已合成 <b id="mergeCount">0</b> 次</span>
+          </div>
+        </section>
+
+        <p class="side-quote">“数到无穷是不可能的，<br>但你可以先到 2<sup>63</sup>。”</p>
+      </aside>
+    </main>
+
+    <footer class="page-footer">
+      <span>合成大数字 · 一个关于翻倍的数字反应炉</span>
+      <span class="footer-sep"></span>
+      <span>数字上限 2<sup>63</sup> = 9,223,372,036,854,775,808</span>
+    </footer>
+  </div>
+
+  <div class="toast-stack" id="toastStack" aria-live="polite"></div>
+
+  <div class="modal-layer" id="helpModal" hidden>
+    <div class="modal-backdrop" data-close-help></div>
+    <section class="modal-card help-card" role="dialog" aria-modal="true" aria-labelledby="helpTitle">
+      <button class="modal-close" id="helpClose" type="button" aria-label="关闭玩法说明">×</button>
+      <span class="section-kicker">FIELD MANUAL <i>·</i> 03</span>
+      <h2 id="helpTitle">如何合到 2<sup>63</sup>？</h2>
+      <p class="modal-lead">规则很简单：让两个相同的数字相撞。每一次合成，都会得到它们的双倍。</p>
+
+      <div class="rules-grid">
+        <div class="rule">
+          <span class="rule-number">01</span>
+          <div>
+            <h3>点击发射</h3>
+            <p>点击反应炉里的位置即可投放当前数字，每次消耗 1 点体力。落地、滚动、相撞，相同数字会立刻合体。</p>
+          </div>
+        </div>
+        <div class="rule">
+          <span class="rule-number">02</span>
+          <div>
+            <h3>纪录会强化发射器</h3>
+            <p>每当最高数字被刷新，发射器都会跟上：当前发射等级 = 最高等级 − 3。越往上，起点越高。</p>
+          </div>
+        </div>
+        <div class="rule">
+          <span class="rule-number">03</span>
+          <div>
+            <h3>用连锁给弹出器充能</h3>
+            <p>合成与连锁会填充弹出型数字发射器。充满后点击「弹出数字」，可免费获得一枚比当前发射等级高 2 级的数字。</p>
+          </div>
+        </div>
+        <div class="rule">
+          <span class="rule-number">04</span>
+          <div>
+            <h3>每天 0 点，来领一枚</h3>
+            <p>每天本地时间 0:00，巨大体力球会刷新。点击球体领取 1024 体力。未领取的体力球不会叠加到第二天。</p>
+          </div>
+        </div>
+        <div class="rule">
+          <span class="rule-number">05</span>
+          <div>
+            <h3>过载保护</h3>
+            <p>数字堆得太高时，炉心会自动熔解部分低阶数字，不会中断你的数字长征。最高只到 2<sup>63</sup>，极限数字不再合成。</p>
+          </div>
+        </div>
+        <div class="rule rule--formula">
+          <span class="rule-number">∑</span>
+          <div>
+            <h3>终点</h3>
+            <p class="formula-line">2<sup>63</sup> = 9,223,372,036,854,775,808</p>
+            <p>这是 64 位有符号整数临界点上的最后一枚 2 的幂；再翻一倍，就会跨出它的边界。抵达它，就抵达了这场数字长征的尽头。</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="shortcuts">
+        <span><kbd>←</kbd><kbd>→</kbd> 瞄准</span>
+        <span><kbd>空格</kbd> 发射</span>
+        <span><kbd>P</kbd> 弹出数字</span>
+      </div>
+
+      <div class="modal-actions">
+        <button class="text-button danger-text" id="resetBtn" type="button">重置存档</button>
+        <button class="primary-button" id="helpStart" type="button">开始合成</button>
+      </div>
+    </section>
+  </div>
+
+  <div class="modal-layer win-layer" id="winModal" hidden>
+    <div class="win-backdrop"></div>
+    <section class="win-card" role="dialog" aria-modal="true" aria-labelledby="winTitle">
+      <div class="win-halo" aria-hidden="true"></div>
+      <div class="win-rings" aria-hidden="true"><i></i><i></i><i></i></div>
+      <span class="section-kicker">LIMIT REACHED <i>·</i> 2⁶³</span>
+      <h2 id="winTitle">你抵达了数字的尽头</h2>
+      <div class="win-number">2<sup>63</sup></div>
+      <p class="win-exact">9,223,372,036,854,775,808</p>
+      <p class="win-lead">从一枚小小的 1 出发，你让二进制的宇宙翻倍了六十三次。</p>
+      <div class="win-stats" id="winStats"></div>
+      <button class="primary-button win-button" id="winContinue" type="button">继续留在这里</button>
+      <p class="win-footnote">极限数字不会继续合成，但反应炉可以一直运转。</p>
+    </section>
+  </div>
+
+  <script src="js/core.js"></script>
+  <script src="js/game.js"></script>
+</body>
+</html>
